@@ -1,0 +1,437 @@
+# BodyScript local stack (decision D26: the same Compose setup runs on the production server, with
+# docker-compose.prod.yml on top; see infra/deploy/README.md). Locally no settings are needed:
+#   docker compose -f infra/compose/docker-compose.yml up -d --build
+# Gateway: http://localhost:8000   Keycloak: http://localhost:8080   Temporal UI: http://localhost:8233
+# RabbitMQ: http://localhost:15672  SeaweedFS: http://localhost:9333  Traefik: http://localhost:8090
+# Mailpit (emails Keycloak sends locally): http://localhost:8025
+
+name: bodyscript
+
+x-python-service: &python-service
+  build:
+    context: ../..
+    dockerfile: infra/docker/python-service.Dockerfile
+  restart: unless-stopped
+  env_file:
+    # GEMINI_API_KEY and other service secrets; optional. The server keeps them in /opt/bodyscript/services.env.
+    - path: ${SERVICES_ENV_FILE:-../../.env}
+      required: false
+  environment: &service-env
+    BODYSCRIPT_TEMPORAL_ADDRESS: temporal:7233
+    BODYSCRIPT_RABBITMQ_URL: amqp://bodyscript:${RABBITMQ_PASSWORD:-rabbit-local}@rabbitmq:5672/
+    BODYSCRIPT_S3_ENDPOINT_URL: http://seaweedfs:8333
+    BODYSCRIPT_S3_ACCESS_KEY: bodyscript
+    BODYSCRIPT_S3_SECRET_KEY: ${S3_SECRET_KEY:-seaweed-local-secret}  # local value matches seaweedfs/s3.json
+    BODYSCRIPT_S3_BUCKET: bodyscript
+    BODYSCRIPT_VALKEY_URL: redis://valkey:6379/0  # rate limits per account
+    BODYSCRIPT_REQUESTS_PER_MINUTE: ${REQUESTS_PER_MINUTE:-300}
+    BODYSCRIPT_ENVIRONMENT: ${BODYSCRIPT_ENVIRONMENT:-local}
+    BODYSCRIPT_AUTH_ISSUER: ${AUTH_ISSUER:-http://localhost:8080/realms/bodyscript}
+    BODYSCRIPT_AUTH_JWKS_URL: http://keycloak:8080/realms/bodyscript/protocol/openid-connect/certs
+    BODYSCRIPT_CORS_ORIGINS: ${CORS_ORIGINS:-["http://localhost:3000","http://localhost:8081"]}
+
+services:
+  # ---------- infrastructure ----------
+  traefik:
+    image: traefik:v3.6
+    command:
+      - --providers.docker=true
+      - --providers.docker.exposedbydefault=false
+      - --entrypoints.web.address=:80
+      - --api.dashboard=true
+      - --api.insecure=true
+      - --ping=true
+    ports: ["8000:80", "8090:8080"]
+    volumes: ["/var/run/docker.sock:/var/run/docker.sock:ro"]
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:17-alpine
+    # One database server for everything. Upper limits: our services 15 each (about 150), Keycloak 30, Temporal 80.
+    # With the default of 100, a rehearsal with 30 people ran out (26 Dec 2026).
+    command: ["postgres", "-c", "max_connections=300"]
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres-local}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    ports: ["5432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  db-setup:
+    image: postgres:17-alpine
+    entrypoint: ["/bin/sh", "/setup.sh"]
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres-local}
+      KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:-keycloak-local}
+      TEMPORAL_DB_PASSWORD: ${TEMPORAL_DB_PASSWORD:-temporal-local}
+      SCAN_DB_PASSWORD: ${SCAN_DB_PASSWORD:-scan-local}
+      PROFILE_DB_PASSWORD: ${PROFILE_DB_PASSWORD:-profile-local}
+      CATALOG_DB_PASSWORD: ${CATALOG_DB_PASSWORD:-catalog-local}
+      PROGRESS_DB_PASSWORD: ${PROGRESS_DB_PASSWORD:-progress-local}
+      NOTIFICATION_DB_PASSWORD: ${NOTIFICATION_DB_PASSWORD:-notification-local}
+    volumes: ["./postgres/setup.sh:/setup.sh:ro"]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.4
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_POOL_MAX_SIZE: "30"
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:-keycloak-local}
+      KC_HOSTNAME: http://localhost:8080
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HEALTH_ENABLED: "true"
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-keycloak-admin-local}
+    volumes:
+      - ./keycloak/bodyscript-realm.json:/opt/keycloak/data/import/bodyscript-realm.json:ro
+      - ./keycloak/themes/bodyscript:/opt/keycloak/themes/bodyscript:ro  # sign-in pages (start-dev reloads edits)
+    ports: ["8080:8080"]
+    depends_on:
+      db-setup: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q 'UP' <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+  mailpit:  # catches every email locally (password resets); nothing leaves the machine
+    image: axllent/mailpit:v1.29
+    ports: ["8025:8025"]
+    restart: unless-stopped
+
+  temporal:
+    image: temporalio/auto-setup:1.29.1
+    environment:
+      DB: postgres12
+      DB_PORT: 5432
+      POSTGRES_USER: temporal
+      SQL_MAX_CONNS: "10"  # for each of its four parts and two databases
+      SQL_MAX_IDLE_CONNS: "10"
+      POSTGRES_PWD: ${TEMPORAL_DB_PASSWORD:-temporal-local}
+      POSTGRES_SEEDS: postgres
+      DBNAME: temporal
+      VISIBILITY_DBNAME: temporal_visibility
+    ports: ["7233:7233"]
+    depends_on:
+      db-setup: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD-SHELL", "temporal operator cluster health --address $$(hostname -i):7233 | grep -q SERVING"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+  temporal-ui:
+    image: temporalio/ui:2.42.1
+    environment:
+      TEMPORAL_ADDRESS: temporal:7233
+      TEMPORAL_CORS_ORIGINS: http://localhost:8233
+    ports: ["8233:8080"]
+    depends_on: [temporal]
+    restart: unless-stopped
+
+  rabbitmq:
+    image: rabbitmq:4-management
+    environment:
+      RABBITMQ_DEFAULT_USER: bodyscript
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-rabbit-local}
+    ports: ["5672:5672", "15672:15672"]
+    volumes: ["rabbitmq-data:/var/lib/rabbitmq"]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  # Local S3 storage. MinIO stopped publishing images, so SeaweedFS stands in (chosen 20 Dec 2026).
+  # Production runs it too, on the server (docker-compose.prod.yml gives it a generated key).
+  seaweedfs:
+    image: chrislusf/seaweedfs:4.58
+    command: ["server", "-dir=/data", "-s3", "-s3.port=8333", "-s3.config=/etc/seaweedfs/s3.json", "-ip.bind=0.0.0.0"]
+    ports: ["8333:8333", "9333:9333"]
+    volumes:
+      - seaweedfs-data:/data
+      - ./seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro  # local-only keys
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:9333/cluster/status && wget -q -O /dev/null http://localhost:8333/status"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+  storage-setup:
+    image: chrislusf/seaweedfs:4.58
+    depends_on:
+      seaweedfs: { condition: service_healthy }
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["echo 's3.bucket.create -name bodyscript' | weed shell -master=seaweedfs:9333 2>&1 | grep -v 'already exists' || true"]
+
+  valkey:
+    image: valkey/valkey:8-alpine
+    ports: ["6379:6379"]
+    restart: unless-stopped
+
+  # ---------- BodyScript services ----------
+  scan-migrate:
+    <<: *python-service
+    restart: "no"
+    build: { context: ../.., dockerfile: infra/docker/python-service.Dockerfile, args: { SERVICE: scan-service } }
+    image: ${BODYSCRIPT_IMAGES:-bodyscript}/scan-service:${BODYSCRIPT_VERSION:-local}
+    working_dir: /app/services/scan
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      BODYSCRIPT_DATABASE_URL: postgresql+asyncpg://scan:${SCAN_DB_PASSWORD:-scan-local}@postgres:5432/scan
+    depends_on:
+      db-setup: { condition: service_completed_successfully }
+
+  scan-api:
+    <<: *python-service
+    image: ${BODYSCRIPT_IMAGES:-bodyscript}/scan-service:${BODYSCRIPT_VERSION:-local}
+    build: { context: ../.., dockerfile: infra/docker/python-service.Dockerfile, args: { SERVICE: scan-service } }
+    command: ["uvicorn", "scan_service.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers"]
+    environment:
+      <<: *service-env
+      BODYSCRIPT_SERVICE_NAME: scan
+      BODYSCRIPT_DATABASE_URL: postgresql+asyncpg://scan:${SCAN_DB_PASSWORD:-scan-local}@postgres:5432/scan
+    depends_on:
+      scan-migrate: { condition: service_completed_successfully }
+      storage-setup: { condition: service_completed_successfully }
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.scan.rule=PathPrefix(`/v1/scans`) || PathPrefix(`/v1/admin/scans`)
+      - traefik.http.services.scan.loadbalancer.server.port=8000
+      # The gateway takes in the whole upload first: slow phones don't hold the service, and oversized files stop here.
+      - traefik.http.middlewares.upload-size.buffering.maxRequestBodyBytes=20971520
+      - traefik.http.routers.scan.middlewares=upload-size
+    healthcheck: &http-health
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health/ready')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  scan-worker:
+    <<: *python-service
+    image: ${BODYSCRIPT_IMAGES:-bodyscript}/scan-service:${BODYSCRIPT_VERSION:-local}
+    build: { context: ../.., dockerfile: infra/docker/python-service.Dockerfile, args: { SERVICE: scan-service } }
+    command: ["scan-worker"]
+    environment:
+      <<: *service-env
+      BODYSCRIPT_DATABASE_URL: postgresql+asyncpg://scan:${SCAN_DB_PASSWORD:-scan-local}@postgres:5432/scan
+    depends_on:
+      scan-migrate: { condition: service_completed_successfully }
+      rabbitmq: { condition: service_healthy }
+
+  preprocessing-worker:
+    <<: *python-service
+    image: ${BODYSCRIPT_IMAGES:-bodyscript}/preprocessing-service:${BODYSCRIPT_VERSION:-local}
+    build:
+      context: ../..
+      dockerfile: infra/docker/python-service.Dockerfile
+      args: { SERVICE: preprocessing-service, APT_PACKAGES: "tesseract-ocr tesseract-ocr-eng tesseract-ocr-tur" }
+    command: ["preprocessing-worker"]
+    depends_on:
+      storage-setup: { condition: service_completed_successfully }
+
+  extraction-worker:
+    <<: *python-service
+    image: ${BODYSCRIPT_IMAGES:-bodyscript}/extraction-service:${BODYSCRIPT_VERSION:-local}
+    build:
+      context: ../..
+      dockerfile: infra/docker/python-service.Dockerfile
+      args: { SERVICE: extraction-service, APT_PACKAGES: "tesseract-ocr tesseract-ocr-eng tesseract-ocr-tur" }
+    command: ["extraction-worker"]
+    depends_on:
+      storage-setup: { condition: service_completed_successfully }
+
+  nutrition-worker:
+    <<: *python-service
+    image: ${BODYSCRIPT_IMAGES:-bodyscript}/nutrition-service:${BODYSCRIPT_VERSION:-local}
+    build: { context: ../.., dockerfile: infra/docker/python-service.Dockerfile, args: { SERVICE: nutrition-service } }
+    command: ["nutrition-worker"]
+
+  planner-worker:
+    <<: *python-service
+    image: ${BODYSCRIPT_IMAGES:-bodyscript}/planner-service:${BODYSCRIPT_VERSION:-local}
+    build: { context: ../.., dockerfile: infra/docker/python-service.Dockerfile, args: { SERVICE: planner-service } }
+    command: ["planner-worker"]
+
+  profile-migrate:
+    <<: *python-service
+    restart: "no"
+    image: ${BODYSCRIPT_IMAGES:-bodyscript}/profile-service:${BODYSCRIPT_VERSION:-local}
+    build: { context: ../.., dockerfile: infra/docker/python-service.Dockerfile, args: { SERVICE: profile-service } }
+    working_dir: /app/services/profile
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      BODYSCRIPT_DATABASE_URL: postgresql+asyncpg://profile:${PROFILE_DB_PASSWORD:-profile-local}@postgres:5432/profile
+      BODYSCRIPT_KEYCLOAK_URL: http://keycloak:8080
+      BODYSCRIPT_USER_ADMIN_CLIENT_SECRET: ${USER_ADMIN_CLIENT_SECRET:-user-admin-local}  # matches the realm file
+    depends_on:
+      db-setup: { condition: service_completed_successfully }
+
+  profile-api:
+    <<: *python-service
+    image: ${BODYSCRIPT_IMAGES:-bodyscript}/profile-service:${BODYSCRIPT_VERSION:-local}
+    build: { context: ../.., dockerfile: infra/docker/python-service.Dockerfile, args: { SERVICE: profile-service } }
+    command: ["uvicorn", "profile_service.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers"]
+    environment:
+      <<: *service-env
+      BODYSCRIPT_SERVICE_NAME: profile
+      BODYSCRIPT_DATABASE_URL: postgresql+asyncpg://profile:${PROFILE_DB_PASSWORD:-profile-local}@postgres:5432/profile
+      BODYSCRIPT_KEYCLOAK_URL: http://keycloak:8080
+      BODYSCRIPT_USER_ADMIN_CLIENT_SECRET: ${USER_ADMIN_CLIENT_SECRET:-user-admin-local}  # matches the realm file
+    depends_on:
+      profile-migrate: { condition: service_completed_successfully }
+      rabbitmq: { condition: service_healthy }
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.profile.rule=PathPrefix(`/v1/profile`) || PathPrefix(`/v1/admin/profiles`) || PathPrefix(`/v1/admin/users`)
+      - traefik.http.services.profile.loadbalancer.server.port=8000
+    healthcheck: *http-health
+
+  catalog-migrate:
+    <<: *python-service
+    restart: "no"
+    image: ${BODYSCRIPT_IMAGES:-bodyscript}/catalog-service:${BODYSCRIPT_VERSION:-local}
+    build: { context: ../.., dockerfile: infra/docker/python-service.Dockerfile, args: { SERVICE: catalog-service } }
+    working_dir: /app/services/catalog
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      BODYSCRIPT_DATABASE_URL: postgresql+asyncpg://catalog:${CATALOG_DB_PASSWORD:-catalog-local}@postgres:5432/catalog
+    depends_on:
+      db-setup: { condition: service_completed_successfully }
+
+  catalog-api:
+    <<: *python-service
+    image: ${BODYSCRIPT_IMAGES:-bodyscript}/catalog-service:${BODYSCRIPT_VERSION:-local}
+    build: { context: ../.., dockerfile: infra/docker/python-service.Dockerfile, args: { SERVICE: catalog-service } }
+    command: ["uvicorn", "catalog_service.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers"]
+    environment:
+      <<: *service-env
+      BODYSCRIPT_SERVICE_NAME: catalog
+      BODYSCRIPT_DATABASE_URL: postgresql+asyncpg://catalog:${CATALOG_DB_PASSWORD:-catalog-local}@postgres:5432/catalog
+    depends_on:
+      catalog-migrate: { condition: service_completed_successfully }
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.catalog.rule=PathPrefix(`/v1/catalog`) || PathPrefix(`/v1/admin/catalog`)
+      - traefik.http.services.catalog.loadbalancer.server.port=8000
+    healthcheck: *http-health
+
+  catalog-worker:
+    <<: *python-service
+    image: ${BODYSCRIPT_IMAGES:-bodyscript}/catalog-service:${BODYSCRIPT_VERSION:-local}
+    build: { context: ../.., dockerfile: infra/docker/python-service.Dockerfile, args: { SERVICE: catalog-service } }
+    command: ["catalog-worker"]
+    environment:
+      <<: *service-env
+      BODYSCRIPT_DATABASE_URL: postgresql+asyncpg://catalog:${CATALOG_DB_PASSWORD:-catalog-local}@postgres:5432/catalog
+    depends_on:
+      catalog-migrate: { condition: service_completed_successfully }
+      rabbitmq: { condition: service_healthy }
+
+  progress-migrate:
+    <<: *python-service
+    restart: "no"
+    image: ${BODYSCRIPT_IMAGES:-bodyscript}/progress-service:${BODYSCRIPT_VERSION:-local}
+    build: { context: ../.., dockerfile: infra/docker/python-service.Dockerfile, args: { SERVICE: progress-service } }
+    working_dir: /app/services/progress
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      BODYSCRIPT_DATABASE_URL: postgresql+asyncpg://progress:${PROGRESS_DB_PASSWORD:-progress-local}@postgres:5432/progress
+    depends_on:
+      db-setup: { condition: service_completed_successfully }
+
+  progress-api:
+    <<: *python-service
+    image: ${BODYSCRIPT_IMAGES:-bodyscript}/progress-service:${BODYSCRIPT_VERSION:-local}
+    build: { context: ../.., dockerfile: infra/docker/python-service.Dockerfile, args: { SERVICE: progress-service } }
+    command: ["uvicorn", "progress_service.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers"]
+    environment:
+      <<: *service-env
+      BODYSCRIPT_SERVICE_NAME: progress
+      BODYSCRIPT_DATABASE_URL: postgresql+asyncpg://progress:${PROGRESS_DB_PASSWORD:-progress-local}@postgres:5432/progress
+    depends_on:
+      progress-migrate: { condition: service_completed_successfully }
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.progress.rule=PathPrefix(`/v1/progress`) || PathPrefix(`/v1/admin/progress`)
+      - traefik.http.services.progress.loadbalancer.server.port=8000
+    healthcheck: *http-health
+
+  progress-worker:
+    <<: *python-service
+    image: ${BODYSCRIPT_IMAGES:-bodyscript}/progress-service:${BODYSCRIPT_VERSION:-local}
+    build: { context: ../.., dockerfile: infra/docker/python-service.Dockerfile, args: { SERVICE: progress-service } }
+    command: ["progress-worker"]
+    environment:
+      <<: *service-env
+      BODYSCRIPT_DATABASE_URL: postgresql+asyncpg://progress:${PROGRESS_DB_PASSWORD:-progress-local}@postgres:5432/progress
+    depends_on:
+      progress-migrate: { condition: service_completed_successfully }
+      rabbitmq: { condition: service_healthy }
+
+  notification-migrate:
+    <<: *python-service
+    restart: "no"
+    image: ${BODYSCRIPT_IMAGES:-bodyscript}/notification-service:${BODYSCRIPT_VERSION:-local}
+    build: { context: ../.., dockerfile: infra/docker/python-service.Dockerfile, args: { SERVICE: notification-service } }
+    working_dir: /app/services/notification
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      BODYSCRIPT_DATABASE_URL: postgresql+asyncpg://notification:${NOTIFICATION_DB_PASSWORD:-notification-local}@postgres:5432/notification
+    depends_on:
+      db-setup: { condition: service_completed_successfully }
+
+  notification-api:
+    <<: *python-service
+    image: ${BODYSCRIPT_IMAGES:-bodyscript}/notification-service:${BODYSCRIPT_VERSION:-local}
+    build: { context: ../.., dockerfile: infra/docker/python-service.Dockerfile, args: { SERVICE: notification-service } }
+    command: ["uvicorn", "notification_service.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers"]
+    environment:
+      <<: *service-env
+      BODYSCRIPT_SERVICE_NAME: notification
+      BODYSCRIPT_DATABASE_URL: postgresql+asyncpg://notification:${NOTIFICATION_DB_PASSWORD:-notification-local}@postgres:5432/notification
+      # Firebase, off until both are set: infra/README.md, "Push notifications"
+      BODYSCRIPT_FCM_CREDENTIALS_FILE: ${FCM_CREDENTIALS_FILE:-}
+      BODYSCRIPT_FCM_PROJECT_ID: ${FCM_PROJECT_ID:-}
+    depends_on:
+      notification-migrate: { condition: service_completed_successfully }
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.notification.rule=PathPrefix(`/v1/notifications`) || PathPrefix(`/v1/admin/notifications`)
+      - traefik.http.services.notification.loadbalancer.server.port=8000
+    healthcheck: *http-health
+
+  notification-worker:
+    <<: *python-service
+    image: ${BODYSCRIPT_IMAGES:-bodyscript}/notification-service:${BODYSCRIPT_VERSION:-local}
+    build: { context: ../.., dockerfile: infra/docker/python-service.Dockerfile, args: { SERVICE: notification-service } }
+    command: ["notification-worker"]
+    volumes: ["./secrets:/run/secrets:ro"]
+    environment:
+      <<: *service-env
+      BODYSCRIPT_DATABASE_URL: postgresql+asyncpg://notification:${NOTIFICATION_DB_PASSWORD:-notification-local}@postgres:5432/notification
+      # Firebase, off until both are set: infra/README.md, "Push notifications"
+      BODYSCRIPT_FCM_CREDENTIALS_FILE: ${FCM_CREDENTIALS_FILE:-}
+      BODYSCRIPT_FCM_PROJECT_ID: ${FCM_PROJECT_ID:-}
+    depends_on:
+      notification-migrate: { condition: service_completed_successfully }
+      rabbitmq: { condition: service_healthy }
+
+volumes:
+  postgres-data:
+  rabbitmq-data:
+  seaweedfs-data:

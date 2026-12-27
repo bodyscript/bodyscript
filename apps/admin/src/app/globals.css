@@ -1,0 +1,115 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/* light only, like the app: dark: styles apply only under a .dark class, which the portal never sets */
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-forest: var(--forest);
+  --color-lime: var(--lime);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger-soft: var(--danger-soft);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-sans);
+    --font-heading: var(--font-sans);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  /* BodyScript brand (packages/ts/brand): forest, green, lime, sage, cream, with supporting tones */
+  --background: #f5f5eb; /* cream */
+  --foreground: #1a2b22; /* ink */
+  --card: #ffffff;
+  --card-foreground: #1a2b22;
+  --popover: #ffffff;
+  --popover-foreground: #1a2b22;
+  --primary: #527d44; /* green: actions */
+  --primary-foreground: #ffffff;
+  --secondary: #e3e9d7; /* sage */
+  --secondary-foreground: #243d30;
+  --muted: #e3e9d7;
+  --muted-foreground: #5e6e63;
+  --accent: #e3e9d7;
+  --accent-foreground: #243d30;
+  --destructive: #b3452f;
+  --border: #d3dcc6;
+  --input: #d3dcc6;
+  --ring: #527d44;
+  --chart-1: #527d44;
+  --chart-2: #b8d77a;
+  --chart-3: #243d30;
+  --chart-4: #b7791f;
+  --chart-5: #b3452f;
+  --radius: 0.75rem;
+  --sidebar: #243d30; /* forest */
+  --sidebar-foreground: #e3e9d7;
+  --sidebar-primary: #b8d77a; /* lime marks where you are */
+  --sidebar-primary-foreground: #243d30;
+  --sidebar-accent: #2f4d3d;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #34503f;
+  --sidebar-ring: #b8d77a;
+
+  --forest: #243d30;
+  --lime: #b8d77a;
+  --warning: #b7791f;
+  --warning-soft: #f8ecd4;
+  --danger-soft: #f6e1db;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  button:not(:disabled), [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  html {
+    @apply font-sans;
+    font-feature-settings: "cv11", "ss01"; /* Inter's straight-sided figures and single-storey a */
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "identities": [
+    {
+      "name": "bodyscript-services",
+      "credentials": [{ "accessKey": "bodyscript", "secretKey": "seaweed-local-secret" }],
+      "actions": ["Admin", "Read", "Write", "List", "Tagging"]
+    }
+  ]
+}

@@ -1,0 +1,801 @@
+[
+  {
+    "person": "sample_1: man, 58, high fat",
+    "answers": {
+      "activity": "moderate",
+      "goal": "lose_fat",
+      "experience": "beginner",
+      "equipment": "gym",
+      "days_per_week": 3,
+      "injuries": "none"
+    },
+    "nutrition": {
+      "tdee_kcal": 2517,
+      "calories_kcal": 2014,
+      "protein_g": 128,
+      "fat_g": 56,
+      "carbs_g": 250
+    },
+    "plan": {
+      "days": [
+        {
+          "day": 1,
+          "focus": "Full Body Strength & Mobility",
+          "cardio": "20 minutes of Walking, Treadmill at an easy low-impact pace",
+          "exercises": [
+            {
+              "name": "Leg Press",
+              "sets": 3,
+              "reps": "10-12"
+            },
+            {
+              "name": "Machine Bench Press",
+              "sets": 3,
+              "reps": "10-12"
+            },
+            {
+              "name": "Seated Cable Rows",
+              "sets": 3,
+              "reps": "10-12"
+            },
+            {
+              "name": "Machine Shoulder (Military) Press",
+              "sets": 3,
+              "reps": "10-12"
+            },
+            {
+              "name": "Triceps Pushdown",
+              "sets": 3,
+              "reps": "10-12"
+            }
+          ]
+        },
+        {
+          "day": 2,
+          "focus": "Full Body Hypertrophy & Stability",
+          "cardio": "20 minutes of Recumbent Bike at moderate resistance",
+          "exercises": [
+            {
+              "name": "Cable Chest Press",
+              "sets": 3,
+              "reps": "10-12"
+            },
+            {
+              "name": "Wide-Grip Lat Pulldown",
+              "sets": 3,
+              "reps": "10-12"
+            },
+            {
+              "name": "Seated Leg Curl",
+              "sets": 3,
+              "reps": "10-12"
+            },
+            {
+              "name": "Seated Side Lateral Raise",
+              "sets": 3,
+              "reps": "10-12"
+            },
+            {
+              "name": "Machine Bicep Curl",
+              "sets": 3,
+              "reps": "10-12"
+            }
+          ]
+        },
+        {
+          "day": 3,
+          "focus": "Full Body Joint-Friendly Conditioning",
+          "cardio": "20 minutes of Bicycling, Stationary at a steady pace",
+          "exercises": [
+            {
+              "name": "Leg Press",
+              "sets": 3,
+              "reps": "10-12"
+            },
+            {
+              "name": "Close-Grip Front Lat Pulldown",
+              "sets": 3,
+              "reps": "10-12"
+            },
+            {
+              "name": "Butterfly",
+              "sets": 3,
+              "reps": "10-12"
+            },
+            {
+              "name": "Seated Calf Raise",
+              "sets": 3,
+              "reps": "10-12"
+            },
+            {
+              "name": "Cable Hammer Curls - Rope Attachment",
+              "sets": 3,
+              "reps": "10-12"
+            }
+          ]
+        }
+      ],
+      "meals": [
+        {
+          "meal": "Breakfast",
+          "food": "1 cup cooked oatmeal topped with 1/2 cup blueberries, 3 scrambled egg whites, 1 whole egg, and 1 slice whole wheat toast",
+          "calories": 504
+        },
+        {
+          "meal": "Lunch",
+          "food": "130g grilled chicken breast, 1.5 cups cooked brown rice, 1 cup steamed green beans, and 1 teaspoon olive oil",
+          "calories": 560
+        },
+        {
+          "meal": "Snack",
+          "food": "1 scoop whey protein mixed with water, 1 medium banana, and 1 slice whole wheat bread with 1 tablespoon peanut butter",
+          "calories": 350
+        },
+        {
+          "meal": "Dinner",
+          "food": "140g lean ground turkey (93/7), 250g baked sweet potato, 1.5 cups steamed broccoli, and a mixed green side salad with 1 tablespoon light dressing",
+          "calories": 600
+        }
+      ],
+      "attempts": 1,
+      "model": "gemini-3.8-flash"
+    }
+  },
+  {
+    "person": "sample_2: woman, 47, high fat, home",
+    "answers": {
+      "activity": "light",
+      "goal": "lose_fat",
+      "experience": "beginner",
+      "equipment": "home",
+      "days_per_week": 3,
+      "injuries": "none"
+    },
+    "nutrition": {
+      "tdee_kcal": 2017,
+      "calories_kcal": 1614,
+      "protein_g": 112,
+      "fat_g": 45,
+      "carbs_g": 191
+    },
+    "plan": {
+      "days": [
+        {
+          "day": 1,
+          "focus": "Full Body Strength & Core",
+          "cardio": "20 minutes of low-impact brisk walking",
+          "exercises": [
+            {
+              "name": "Bodyweight Squat",
+              "sets": 3,
+              "reps": "10-12"
+            },
+            {
+              "name": "Incline Push-Up",
+              "sets": 3,
+              "reps": "10-12"
+            },
+            {
+              "name": "Butt Lift (Bridge)",
+              "sets": 3,
+              "reps": "10-12"
+            },
+            {
+              "name": "Band Pull Apart",
+              "sets": 3,
+              "reps": "10-12"
+            },
+            {
+              "name": "Plank",
+              "sets": 3,
+              "reps": "30-45 sec"
+            }
+          ]
+        },
+        {
+          "day": 2,
+          "focus": "Full Body Resistance & Stability",
+          "cardio": "20 minutes of low-impact stationary cycling or flat walking",
+          "exercises": [
+            {
+              "name": "Squats - With Bands",
+              "sets": 3,
+              "reps": "10-12"
+            },
+            {
+              "name": "Bench Press - With Bands",
+              "sets": 3,
+              "reps": "10-12"
+            },
+            {
+              "name": "Hip Extension with Bands",
+              "sets": 3,
+              "reps": "10-12"
+            },
+            {
+              "name": "Upright Row - With Bands",
+              "sets": 3,
+              "reps": "10-12"
+            },
+            {
+              "name": "Dead Bug",
+              "sets": 3,
+              "reps": "10-12"
+            }
+          ]
+        },
+        {
+          "day": 3,
+          "focus": "Full Body Tone & Core",
+          "cardio": "20 minutes of low-impact brisk walking",
+          "exercises": [
+            {
+              "name": "Step-up with Knee Raise",
+              "sets": 3,
+              "reps": "10-12"
+            },
+            {
+              "name": "Shoulder Press - With Bands",
+              "sets": 3,
+              "reps": "10-12"
+            },
+            {
+              "name": "Monster Walk",
+              "sets": 3,
+              "reps": "10-12"
+            },
+            {
+              "name": "Back Flyes - With Bands",
+              "sets": 3,
+              "reps": "10-12"
+            },
+            {
+              "name": "Reverse Crunch",
+              "sets": 3,
+              "reps": "10-12"
+            }
+          ]
+        }
+      ],
+      "meals": [
+        {
+          "meal": "Breakfast",
+          "food": "Oatmeal (50g rolled oats cooked in water) topped with 1 scoop (25g) whey protein powder, 100g mixed blueberries, and 10g chia seeds",
+          "calories": 380
+        },
+        {
+          "meal": "Lunch",
+          "food": "Grilled chicken breast (130g) with 150g cooked brown rice, 150g steamed broccoli, and 1 tsp olive oil",
+          "calories": 460
+        },
+        {
+          "meal": "Afternoon Snack",
+          "food": "Non-fat plain Greek yogurt (200g) paired with 1 medium sliced apple and 10g raw almonds",
+          "calories": 270
+        },
+        {
+          "meal": "Dinner",
+          "food": "Baked cod fillet (150g) with 200g baked sweet potato, large leafy green salad with cucumbers, and 1 tbsp light vinaigrette dressing",
+          "calories": 504
+        }
+      ],
+      "attempts": 1,
+      "model": "gemini-3.8-flash"
+    }
+  },
+  {
+    "person": "sample_3: man, 71, knee pain",
+    "answers": {
+      "activity": "sedentary",
+      "goal": "maintain",
+      "experience": "beginner",
+      "equipment": "gym",
+      "days_per_week": 2,
+      "injuries": "knee pain"
+    },
+    "nutrition": {
+      "tdee_kcal": 1781,
+      "calories_kcal": 1781,
+      "protein_g": 114,
+      "fat_g": 49,
+      "carbs_g": 220
+    },
+    "plan": {
+      "days": [
+        {
+          "day": 1,
+          "focus": "Full Body (Machine & Joint-Friendly)",
+          "cardio": "15-20 minutes on Recumbent Bike",
+          "exercises": [
+            {
+              "name": "Machine Bench Press",
+              "sets": 3,
+              "reps": "10-12"
+            },
+            {
+              "name": "Close-Grip Front Lat Pulldown",
+              "sets": 3,
+              "reps": "10-12"
+            },
+            {
+              "name": "Machine Shoulder (Military) Press",
+              "sets": 3,
+              "reps": "10-12"
+            },
+            {
+              "name": "Seated Leg Curl",
+              "sets": 3,
+              "reps": "10-12"
+            },
+            {
+              "name": "Machine Bicep Curl",
+              "sets": 3,
+              "reps": "10-12"
+            }
+          ]
+        },
+        {
+          "day": 2,
+          "focus": "Full Body (Cable & Core)",
+          "cardio": "15-20 minutes Walking, Treadmill",
+          "exercises": [
+            {
+              "name": "Seated Cable Rows",
+              "sets": 3,
+              "reps": "10-12"
+            },
+            {
+              "name": "Cable Chest Press",
+              "sets": 3,
+              "reps": "10-12"
+            },
+            {
+              "name": "Cable Seated Lateral Raise",
+              "sets": 3,
+              "reps": "10-12"
+            },
+            {
+              "name": "Seated Calf Raise",
+              "sets": 3,
+              "reps": "10-12"
+            },
+            {
+              "name": "Triceps Pushdown - Rope Attachment",
+              "sets": 3,
+              "reps": "10-12"
+            },
+            {
+              "name": "Plank",
+              "sets": 3,
+              "reps": "30-45 sec"
+            }
+          ]
+        }
+      ],
+      "meals": [
+        {
+          "meal": "Breakfast",
+          "food": "60g oats cooked with 200ml skim milk, mixed with 20g whey protein powder, topped with 1 sliced banana",
+          "calories": 510
+        },
+        {
+          "meal": "Lunch",
+          "food": "110g grilled chicken breast, 230g cooked jasmine rice, 150g steamed vegetables drizzled with 10g olive oil",
+          "calories": 570
+        },
+        {
+          "meal": "Afternoon Snack",
+          "food": "2 slices whole wheat toast spread with 15g peanut butter, served with 1 medium apple",
+          "calories": 270
+        },
+        {
+          "meal": "Dinner",
+          "food": "130g baked cod fillet, 220g baked sweet potato, and 100g steamed green beans drizzled with 10g olive oil",
+          "calories": 431
+        }
+      ],
+      "attempts": 1,
+      "model": "gemini-3.5-flash"
+    }
+  },
+  {
+    "person": "sample_4: woman, 33, medium fat",
+    "answers": {
+      "activity": "moderate",
+      "goal": "maintain",
+      "experience": "intermediate",
+      "equipment": "gym",
+      "days_per_week": 4,
+      "injuries": "none"
+    },
+    "nutrition": {
+      "tdee_kcal": 1989,
+      "calories_kcal": 1989,
+      "protein_g": 93,
+      "fat_g": 55,
+      "carbs_g": 280
+    },
+    "plan": {
+      "days": [
+        {
+          "day": 1,
+          "focus": "Upper Body Strength & Hypertrophy",
+          "cardio": "None",
+          "exercises": [
+            {
+              "name": "Barbell Bench Press - Medium Grip",
+              "sets": 4,
+              "reps": "8-10"
+            },
+            {
+              "name": "Wide-Grip Lat Pulldown",
+              "sets": 4,
+              "reps": "8-10"
+            },
+            {
+              "name": "Dumbbell Shoulder Press",
+              "sets": 3,
+              "reps": "10-12"
+            },
+            {
+              "name": "Seated Cable Rows",
+              "sets": 3,
+              "reps": "10-12"
+            },
+            {
+              "name": "Triceps Pushdown",
+              "sets": 3,
+              "reps": "10-12"
+            },
+            {
+              "name": "Dumbbell Bicep Curl",
+              "sets": 3,
+              "reps": "10-12"
+            }
+          ]
+        },
+        {
+          "day": 2,
+          "focus": "Lower Body & Core",
+          "cardio": "None",
+          "exercises": [
+            {
+              "name": "Barbell Squat",
+              "sets": 4,
+              "reps": "8-10"
+            },
+            {
+              "name": "Romanian Deadlift",
+              "sets": 4,
+              "reps": "8-10"
+            },
+            {
+              "name": "Leg Press",
+              "sets": 3,
+              "reps": "10-12"
+            },
+            {
+              "name": "Lying Leg Curls",
+              "sets": 3,
+              "reps": "10-12"
+            },
+            {
+              "name": "Standing Calf Raises",
+              "sets": 3,
+              "reps": "10-12"
+            },
+            {
+              "name": "Plank",
+              "sets": 3,
+              "reps": "45-60 sec"
+            }
+          ]
+        },
+        {
+          "day": 3,
+          "focus": "Upper Body Hypertrophy",
+          "cardio": "None",
+          "exercises": [
+            {
+              "name": "Incline Dumbbell Press",
+              "sets": 4,
+              "reps": "8-10"
+            },
+            {
+              "name": "Bent Over Barbell Row",
+              "sets": 4,
+              "reps": "8-10"
+            },
+            {
+              "name": "Side Lateral Raise",
+              "sets": 3,
+              "reps": "10-12"
+            },
+            {
+              "name": "Cable Rear Delt Fly",
+              "sets": 3,
+              "reps": "10-12"
+            },
+            {
+              "name": "EZ-Bar Skullcrusher",
+              "sets": 3,
+              "reps": "10-12"
+            },
+            {
+              "name": "Incline Dumbbell Curl",
+              "sets": 3,
+              "reps": "10-12"
+            }
+          ]
+        },
+        {
+          "day": 4,
+          "focus": "Lower Body Strength & Hypertrophy",
+          "cardio": "None",
+          "exercises": [
+            {
+              "name": "Barbell Deadlift",
+              "sets": 4,
+              "reps": "6-8"
+            },
+            {
+              "name": "Dumbbell Lunges",
+              "sets": 3,
+              "reps": "10-12"
+            },
+            {
+              "name": "Leg Extensions",
+              "sets": 3,
+              "reps": "10-12"
+            },
+            {
+              "name": "Seated Leg Curl",
+              "sets": 3,
+              "reps": "10-12"
+            },
+            {
+              "name": "Seated Calf Raise",
+              "sets": 3,
+              "reps": "10-12"
+            }
+          ]
+        }
+      ],
+      "meals": [
+        {
+          "meal": "Breakfast",
+          "food": "Oatmeal (80g rolled oats cooked with water), 1 sliced banana, 15g honey, 1 scoop (20g) whey protein mixed in, and 1 boiled egg",
+          "calories": 510
+        },
+        {
+          "meal": "Lunch",
+          "food": "Grilled chicken breast (110g), 1.5 cups cooked jasmine rice (230g), mixed roasted zucchini and bell peppers with 10ml olive oil",
+          "calories": 620
+        },
+        {
+          "meal": "Afternoon Snack",
+          "food": "Low-fat Greek yogurt (150g), 1 medium apple, 2 slices whole wheat toast with 1 tbsp fruit jam",
+          "calories": 329
+        },
+        {
+          "meal": "Dinner",
+          "food": "Baked salmon fillet (100g), 250g baked sweet potato, large green side salad with 1 tbsp light vinaigrette dressing",
+          "calories": 530
+        }
+      ],
+      "attempts": 1,
+      "model": "gemini-3.8-flash"
+    }
+  },
+  {
+    "person": "sample_5: man, 26, lean",
+    "answers": {
+      "activity": "active",
+      "goal": "gain_muscle",
+      "experience": "intermediate",
+      "equipment": "gym",
+      "days_per_week": 5,
+      "injuries": "none"
+    },
+    "nutrition": {
+      "tdee_kcal": 3253,
+      "calories_kcal": 3578,
+      "protein_g": 154,
+      "fat_g": 99,
+      "carbs_g": 517
+    },
+    "plan": {
+      "days": [
+        {
+          "day": 1,
+          "focus": "Push (Chest, Shoulders, Triceps)",
+          "cardio": "None",
+          "exercises": [
+            {
+              "name": "Barbell Bench Press - Medium Grip",
+              "sets": 4,
+              "reps": "6-8"
+            },
+            {
+              "name": "Incline Dumbbell Press",
+              "sets": 4,
+              "reps": "8-10"
+            },
+            {
+              "name": "Standing Dumbbell Press",
+              "sets": 3,
+              "reps": "8-10"
+            },
+            {
+              "name": "Cable Crossover",
+              "sets": 3,
+              "reps": "10-12"
+            },
+            {
+              "name": "Triceps Pushdown - Rope Attachment",
+              "sets": 3,
+              "reps": "10-12"
+            }
+          ]
+        },
+        {
+          "day": 2,
+          "focus": "Pull (Back, Biceps, Rear Delts)",
+          "cardio": "None",
+          "exercises": [
+            {
+              "name": "Barbell Deadlift",
+              "sets": 4,
+              "reps": "6-8"
+            },
+            {
+              "name": "Wide-Grip Lat Pulldown",
+              "sets": 4,
+              "reps": "8-10"
+            },
+            {
+              "name": "Bent Over Barbell Row",
+              "sets": 3,
+              "reps": "8-10"
+            },
+            {
+              "name": "Face Pull",
+              "sets": 3,
+              "reps": "10-12"
+            },
+            {
+              "name": "EZ-Bar Curl",
+              "sets": 3,
+              "reps": "10-12"
+            }
+          ]
+        },
+        {
+          "day": 3,
+          "focus": "Legs (Quads, Hamstrings, Calves)",
+          "cardio": "None",
+          "exercises": [
+            {
+              "name": "Barbell Squat",
+              "sets": 4,
+              "reps": "6-8"
+            },
+            {
+              "name": "Romanian Deadlift",
+              "sets": 4,
+              "reps": "8-10"
+            },
+            {
+              "name": "Leg Press",
+              "sets": 3,
+              "reps": "10-12"
+            },
+            {
+              "name": "Seated Leg Curl",
+              "sets": 3,
+              "reps": "10-12"
+            },
+            {
+              "name": "Standing Calf Raises",
+              "sets": 4,
+              "reps": "10-12"
+            }
+          ]
+        },
+        {
+          "day": 4,
+          "focus": "Upper Body Hypertrophy",
+          "cardio": "None",
+          "exercises": [
+            {
+              "name": "Barbell Incline Bench Press - Medium Grip",
+              "sets": 4,
+              "reps": "8-10"
+            },
+            {
+              "name": "Seated Cable Rows",
+              "sets": 4,
+              "reps": "8-10"
+            },
+            {
+              "name": "Dumbbell Shoulder Press",
+              "sets": 3,
+              "reps": "8-10"
+            },
+            {
+              "name": "Dumbbell Flyes",
+              "sets": 3,
+              "reps": "10-12"
+            },
+            {
+              "name": "Dumbbell Bicep Curl",
+              "sets": 3,
+              "reps": "10-12"
+            },
+            {
+              "name": "Close-Grip Barbell Bench Press",
+              "sets": 3,
+              "reps": "8-10"
+            }
+          ]
+        },
+        {
+          "day": 5,
+          "focus": "Lower Body & Abs",
+          "cardio": "None",
+          "exercises": [
+            {
+              "name": "Front Squat (Clean Grip)",
+              "sets": 4,
+              "reps": "6-8"
+            },
+            {
+              "name": "Stiff-Legged Barbell Deadlift",
+              "sets": 4,
+              "reps": "8-10"
+            },
+            {
+              "name": "Leg Extensions",
+              "sets": 3,
+              "reps": "10-12"
+            },
+            {
+              "name": "Calf Press On The Leg Press Machine",
+              "sets": 4,
+              "reps": "10-12"
+            },
+            {
+              "name": "Cable Crunch",
+              "sets": 3,
+              "reps": "10-12"
+            }
+          ]
+        }
+      ],
+      "meals": [
+        {
+          "meal": "Breakfast",
+          "food": "1.5 cups oatmeal cooked in skim milk, 2 whole eggs, 3 egg whites, 2 slices whole wheat toast, 1 banana, 1 tbsp peanut butter",
+          "calories": 900
+        },
+        {
+          "meal": "Lunch",
+          "food": "200g cooked chicken breast, 3 cups cooked white rice, 1 cup steamed broccoli, 1 tbsp olive oil",
+          "calories": 950
+        },
+        {
+          "meal": "Post-Workout Snack",
+          "food": "1 scoop whey protein mixed with water, 2 plain bagels with 2 tbsp fruit jam, 30g whole almonds",
+          "calories": 750
+        },
+        {
+          "meal": "Dinner",
+          "food": "200g extra lean ground beef (90/10), 400g baked sweet potato, mixed green salad with 1 tbsp olive oil dressing",
+          "calories": 978
+        }
+      ],
+      "attempts": 1,
+      "model": "gemini-3.5-flash"
+    }
+  }
+]

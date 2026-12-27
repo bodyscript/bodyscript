@@ -1,0 +1,38 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# node
+node_modules/
+.turbo/
+.next/
+dist/
+.expo/
+
+# real health data never goes to git
+real/
+
+# os and editors
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# office lock files
+~$*
+report.docx
+
+# Firebase and other service keys
+infra/compose/secrets/
+apps/mobile/google-services.json
+apps/mobile/GoogleService-Info.plist

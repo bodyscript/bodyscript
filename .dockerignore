@@ -1,0 +1,15 @@
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+**/node_modules
+**/.next
+**/.turbo
+.git
+.env
+.env.*
+**/real/
+docs/
+apps/
+packages/core/evaluation/
+packages/ts/

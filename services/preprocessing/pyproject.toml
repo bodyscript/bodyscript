@@ -1,0 +1,21 @@
+[project]
+name = "preprocessing-service"
+version = "0.1.0"
+description = "Checks uploaded sheets and prepares them for reading (OpenCV)"
+requires-python = ">=3.12"
+dependencies = ["bodyscript-kit", "bodyscript-contracts", "bodyscript-core[extraction]"]
+
+[project.scripts]
+preprocessing-worker = "preprocessing_service.worker:main"
+
+[tool.uv.sources]
+bodyscript-kit = { workspace = true }
+bodyscript-contracts = { workspace = true }
+bodyscript-core = { workspace = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/preprocessing_service"]

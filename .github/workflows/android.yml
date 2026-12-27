@@ -1,0 +1,99 @@
+# Builds the Android app as an APK. The file is signed with Android's public debug key, so it is only for testing:
+# the one people download is signed again with our own key first (apps/mobile/README.md). It needs the Firebase app file
+# in the GOOGLE_SERVICES_JSON secret.
+name: Android
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    name: Android APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      EXPO_PUBLIC_API_URL: https://api.bodyscript.fit
+      EXPO_PUBLIC_AUTH_ISSUER: https://auth.bodyscript.fit/realms/bodyscript
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: pnpm install --frozen-lockfile
+      - name: Firebase app file
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: printf '%s' "$GOOGLE_SERVICES_JSON" > apps/mobile/google-services.json
+      - name: Generate the Android project
+        run: npx expo prebuild --platform android --no-install
+        working-directory: apps/mobile
+        env:
+          CI: "1"
+      - name: Build the APK for phones (64-bit and older 32-bit)
+        run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a --console=plain
+        working-directory: apps/mobile/android
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bodyscript-test-apk
+          path: apps/mobile/android/app/build/outputs/apk/release/app-release.apk
+          retention-days: 7
+          compression-level: 0
+
+  smoke:
+    name: Android start and sign-in page
+    needs: apk
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      IMAGE: system-images;android-34;google_apis;x86_64  # also runs the phone (ARM) code we ship
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: bodyscript-test-apk
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /usr/share/swift /usr/local/.ghcup /opt/ghc /opt/hostedtoolcache/CodeQL
+      - name: Start an emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          # avdmanager and the emulator look in different folders on GitHub, so name one for both
+          export ANDROID_AVD_HOME="$HOME/.android/avd" && mkdir -p "$ANDROID_AVD_HOME"
+          sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
+          yes 2>/dev/null | "$sdk/sdkmanager" --install "$IMAGE" emulator platform-tools >/dev/null || true
+          echo no | "$sdk/avdmanager" create avd -n phone -k "$IMAGE" -d pixel_6
+          sed -i '/^disk.dataPartition.size/d' "$ANDROID_AVD_HOME/phone.avd/config.ini"
+          echo 'disk.dataPartition.size=3G' >> "$ANDROID_AVD_HOME/phone.avd/config.ini"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot \
+            -gpu swiftshader_indirect -memory 3072 -no-metrics > emulator.log 2>&1 &
+          timeout 240 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell \
+            'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done; getprop ro.product.cpu.abilist'
+      - name: Open the app
+        # The emulator has an Intel processor, so it gets a copy that unpacks our ARM libraries (emulator-copy.py).
+        run: |
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 | sort -V | tail -1)
+          python3 apps/mobile/scripts/emulator-copy.py app-release.apk copy.apk
+          "$tools/zipalign" -f -P 16 4 copy.apk emulator.apk
+          keytool -genkeypair -keystore throwaway.keystore -storetype PKCS12 -alias test -keyalg RSA -keysize 2048 \
+            -validity 2 -dname CN=Test -storepass throwaway
+          "$tools/apksigner" sign --ks throwaway.keystore --ks-pass pass:throwaway emulator.apk
+          apps/mobile/scripts/android-smoke.sh emulator.apk smoke
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-smoke
+          path: |
+            smoke
+            emulator.log
+          retention-days: 7

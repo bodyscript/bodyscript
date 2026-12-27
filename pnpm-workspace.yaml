@@ -1,0 +1,8 @@
+packages:
+  - "apps/*"
+  - "packages/ts/*"
+
+# native helpers Next.js can use; they work without their install scripts
+ignoredBuiltDependencies:
+  - sharp
+  - unrs-resolver

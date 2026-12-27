@@ -1,0 +1,112 @@
+name: Deploy
+
+# After CI passes on main: build every image, push it to GitHub's package registry (GHCR) tagged with the commit,
+# then start that release on the server (D26–D28). Run it by hand to redeploy or roll back to a commit.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Commit to deploy (full SHA). Empty means the latest commit on main.
+        required: false
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAGES: ghcr.io/bodyscript/bodyscript
+  VERSION: ${{ inputs.version || github.event.workflow_run.head_sha || github.sha }}
+
+jobs:
+  images:
+    name: Image ${{ matrix.name }}
+    # Skipped until a server is set up: the DEPLOY_HOST variable and two secrets (infra/deploy/README.md).
+    if: vars.DEPLOY_HOST != '' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - { name: scan-service, dockerfile: infra/docker/python-service.Dockerfile }
+          - { name: profile-service, dockerfile: infra/docker/python-service.Dockerfile }
+          - { name: catalog-service, dockerfile: infra/docker/python-service.Dockerfile }
+          - { name: progress-service, dockerfile: infra/docker/python-service.Dockerfile }
+          - { name: notification-service, dockerfile: infra/docker/python-service.Dockerfile }
+          - { name: nutrition-service, dockerfile: infra/docker/python-service.Dockerfile }
+          - { name: planner-service, dockerfile: infra/docker/python-service.Dockerfile }
+          - name: preprocessing-service
+            dockerfile: infra/docker/python-service.Dockerfile
+            apt: tesseract-ocr tesseract-ocr-eng tesseract-ocr-tur
+          - name: extraction-service
+            dockerfile: infra/docker/python-service.Dockerfile
+            apt: tesseract-ocr tesseract-ocr-eng tesseract-ocr-tur
+          - { name: admin, dockerfile: infra/docker/admin.Dockerfile }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.VERSION }}
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          build-args: |
+            SERVICE=${{ matrix.name }}
+            APT_PACKAGES=${{ matrix.apt }}
+          tags: |
+            ${{ env.IMAGES }}/${{ matrix.name }}:${{ env.VERSION }}
+            ${{ env.IMAGES }}/${{ matrix.name }}:latest
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          push: true
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,scope=${{ matrix.name }},mode=max
+
+  deploy:
+    name: Deploy to the server
+    needs: images
+    runs-on: ubuntu-24.04
+    environment:
+      name: production
+      url: https://admin.${{ vars.DEPLOY_DOMAIN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.VERSION }}
+      - name: SSH key for the deploy user
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+      - name: Copy the Compose files and scripts
+        run: >
+          rsync -az --delete --exclude secrets/ --exclude 'seaweedfs/s3.json'
+          infra/compose infra/deploy "deploy@${{ vars.DEPLOY_HOST }}:/opt/bodyscript/infra/"
+      - name: Start the release
+        # The registry login lasts only for this pull (GITHUB_TOKEN expires when the job ends). The token travels on
+        # stdin, never on a command line.
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+          HOST: ${{ vars.DEPLOY_HOST }}
+        run: |
+          # shellcheck disable=SC2029  # actor, image prefix and version are filled in here, before the command is sent
+          printf '%s' "$TOKEN" | ssh "deploy@$HOST" \
+            "docker login ghcr.io -u '$ACTOR' --password-stdin >/dev/null \
+            && BODYSCRIPT_IMAGES='$IMAGES' /opt/bodyscript/infra/deploy/deploy.sh '$VERSION'; \
+            status=\$?; docker logout ghcr.io >/dev/null; exit \$status"

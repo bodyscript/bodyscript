@@ -1,0 +1,14 @@
+# Used instead of the root .dockerignore when building admin.Dockerfile (it needs apps/ and packages/ts/)
+**
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!.npmrc
+!apps/admin/**
+!packages/ts/**
+**/node_modules
+**/.next
+**/.turbo
+**/tsconfig.tsbuildinfo
+**/next-env.d.ts
+**/.env*

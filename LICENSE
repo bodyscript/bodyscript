@@ -1,0 +1,14 @@
+Copyright (c) 2026 Armin Khabazha, Faraz Faiyazazar and Armin Safizadeh. All rights reserved.
+
+This source code is public so that anyone can read it and see how BodyScript was built. No permission is given to copy,
+change, distribute or use it in other work without written permission from the authors. To ask, write to
+support@bodyscript.fit.
+
+This does not cover material by others, which keeps its own terms:
+
+- Exercise names, instructions and pictures: Free Exercise DB (https://github.com/yuhonas/free-exercise-db), public domain.
+- The Inter typeface: SIL Open Font License 1.1, in
+  infra/compose/keycloak/themes/bodyscript/login/resources/fonts/OFL.txt.
+- Libraries and tools installed by the package managers: their own licences.
+
+InBody is a trademark of its owner. BodyScript is not made by, or connected to, InBody.

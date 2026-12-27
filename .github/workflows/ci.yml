@@ -1,0 +1,128 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    name: Python (lint, types, tests)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Tesseract with English and Turkish
+        run: sudo apt-get update && sudo apt-get install -y tesseract-ocr tesseract-ocr-eng tesseract-ocr-tur
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run pyright
+      - run: uv run pytest --cov --cov-report=term
+      - name: OpenAPI specs match the services
+        run: uv run python scripts/export_openapi.py --check
+
+  typescript:
+    name: TypeScript (API client, mobile app, admin portal)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Generated API types match the specs
+        run: pnpm --filter @bodyscript/api-client generate && git diff --exit-code packages/ts/api-client/src/generated
+      - name: Type-check and lint
+        run: pnpm turbo run lint
+      - name: Admin portal production build
+        run: pnpm --filter @bodyscript/admin build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+
+  images:
+    name: Docker images, end-to-end and load tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      # The 10 images plus the running stack nearly fill the runner's disk; these preinstalled SDKs are not used here.
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+      - uses: actions/checkout@v4
+      - name: Check the Compose files
+        run: |
+          docker compose -f infra/compose/docker-compose.yml config -q
+          BODYSCRIPT_DOMAIN=example.test ACME_EMAIL=ci@example.test KEYCLOAK_ADMIN_PASSWORD=x ADMIN_CLIENT_SECRET=x \
+          USER_ADMIN_CLIENT_SECRET=x S3_SECRET_KEY=x AUTH_SECRET=x POSTGRES_PASSWORD=x \
+            docker compose -f infra/compose/docker-compose.yml -f infra/compose/docker-compose.prod.yml config -q
+      - name: Production realm matches the development realm
+        run: python3 infra/deploy/make-prod-realm.py --check
+      - name: Check the deploy scripts
+        run: shellcheck infra/deploy/*.sh infra/compose/keycloak/update-realm.sh apps/mobile/scripts/*.sh
+      - name: Build the service images
+        run: docker compose -f infra/compose/docker-compose.yml build scan-api profile-api catalog-api progress-api notification-api preprocessing-worker extraction-worker nutrition-worker planner-worker
+      - name: Build the admin portal image
+        run: docker build -f infra/docker/admin.Dockerfile -t bodyscript/admin:local .
+      - name: Photo reading accuracy inside the OCR image
+        run: >
+          docker run --rm -v "$PWD/packages/core/evaluation:/eval:ro" bodyscript/extraction-service:local
+          python /eval/ocr_check.py /eval/fixtures/photos --min 43
+      # The whole stack from the images just built, with the development realm and no Gemini key (no uploads).
+      - name: Start the stack
+        run: |
+          docker builder prune -af >/dev/null # the images are built, so their cache only takes space
+          cp .env.example .env
+          export REQUESTS_PER_MINUTE=100000 # the load test sends everyone's requests from one account
+          docker compose -f infra/compose/docker-compose.yml up -d --no-build
+          for _ in $(seq 1 60); do
+            api=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8000/v1/scans || true)
+            auth=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/realms/bodyscript/.well-known/openid-configuration || true)
+            [ "$api" = 401 ] && [ "$auth" = 200 ] && break
+            sleep 5
+          done
+          docker compose -f infra/compose/docker-compose.yml ps --format "table {{.Service}}\t{{.Status}}"
+          df -h /
+          [ "$api" = 401 ] && [ "$auth" = 200 ]
+      - name: Start the admin portal image
+        run: >
+          docker run -d --name admin --network host
+          -e AUTH_URL=http://localhost:3000 -e AUTH_SECRET=ci-only-admin-session-secret
+          -e BODYSCRIPT_API_URL=http://localhost:8000
+          -e AUTH_KEYCLOAK_ISSUER=http://localhost:8080/realms/bodyscript
+          -e AUTH_KEYCLOAK_ID=bodyscript-admin -e AUTH_KEYCLOAK_SECRET=admin-portal-local
+          bodyscript/admin:local
+          && timeout 60 sh -c 'until curl -sf -o /dev/null http://localhost:3000/signin; do sleep 2; done'
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter "@bodyscript/admin..."
+      - run: pnpm --filter @bodyscript/admin exec playwright install --with-deps chromium
+      - name: Admin portal end-to-end (Playwright)
+        run: pnpm --filter @bodyscript/admin e2e
+        env:
+          ADMIN_URL: http://localhost:3000
+      - name: API load test (k6, 10 people at once)
+        run: docker run --rm -i --network host -e PEAK_USERS=10 -v "$PWD/system-tests/load:/load" grafana/k6 run --quiet /load/api.js
+      - name: Logs of a failed run
+        if: failure()
+        run: |
+          docker logs admin --tail 100 || true
+          docker compose -f infra/compose/docker-compose.yml logs --tail 50
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: apps/admin/e2e/.report
+          retention-days: 7

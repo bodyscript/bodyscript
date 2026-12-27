@@ -1,0 +1,67 @@
+{
+  "expo": {
+    "name": "BodyScript",
+    "slug": "bodyscript",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "bodyscript",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "app.bodyscript.mobile",
+      "buildNumber": "9",
+      "supportsTablet": false,
+      "googleServicesFile": "./GoogleService-Info.plist",
+      "entitlements": { "aps-environment": "development" },
+      "config": { "usesNonExemptEncryption": false },
+      "infoPlist": {
+        "NSCameraUsageDescription": "BodyScript uses the camera to photograph your InBody result sheet.",
+        "NSPhotoLibraryUsageDescription": "BodyScript reads the photo of your InBody result sheet that you choose."
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#243D30",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "app.bodyscript.mobile",
+      "versionCode": 9,
+      "blockedPermissions": ["android.permission.RECORD_AUDIO", "android.permission.SYSTEM_ALERT_WINDOW"],
+      "googleServicesFile": "./google-services.json"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#F5F5EB",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 132
+        }
+      ],
+      "expo-secure-store",
+      "expo-localization",
+      "expo-font",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "BodyScript uses the camera to photograph your InBody result sheet.",
+          "photosPermission": "BodyScript reads the photo of your InBody result sheet that you choose."
+        }
+      ],
+      "@react-native-firebase/app",
+      ["expo-build-properties", { "ios": { "useFrameworks": "dynamic" } }]
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    },
+    "extra": {
+      "apiUrl": "http://localhost:8000",
+      "authIssuer": "http://localhost:8080/realms/bodyscript",
+      "authClientId": "bodyscript-mobile"
+    }
+  }
+}

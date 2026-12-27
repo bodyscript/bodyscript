@@ -1,0 +1,6 @@
+person,passed,attempts,model,seconds,cardio_expected,cardio_days,error
+"sample_1: man, 58, high fat",True,1,gemini-3.8-flash,68.2,True,3,
+"sample_2: woman, 47, high fat, home",True,1,gemini-3.8-flash,85.7,True,3,
+"sample_3: man, 71, knee pain",True,1,gemini-3.5-flash,172.0,True,2,
+"sample_4: woman, 33, medium fat",True,1,gemini-3.8-flash,116.0,False,0,
+"sample_5: man, 26, lean",True,1,gemini-3.5-flash,67.7,False,0,

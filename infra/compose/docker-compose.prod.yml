@@ -1,0 +1,183 @@
+# Production on the server (decisions D26, D27): docker-compose.yml plus these changes.
+# Run it through infra/deploy/compose.sh, which passes both files and the server's settings.
+#
+#   https://api.<domain>    the API gateway (Traefik routes to the services, as locally)
+#   https://auth.<domain>   Keycloak sign-in pages (its admin console is not public)
+#   https://admin.<domain>  the admin portal
+#   https://<domain>        the public website (compose/site)
+#
+# Only Traefik listens publicly, on 80 (redirects) and 443. Admin tools listen on the server's loopback only;
+# reach them with an SSH tunnel (infra/deploy/README.md). Every secret comes from /opt/bodyscript/.env.
+
+services:
+  traefik:
+    command: !override
+      - --providers.docker=true
+      - --providers.docker.exposedbydefault=false
+      - --providers.file.filename=/etc/traefik/dynamic.yml
+      - --entrypoints.web.address=:80
+      - --entrypoints.web.http.redirections.entrypoint.to=websecure
+      - --entrypoints.web.http.redirections.entrypoint.scheme=https
+      - --entrypoints.websecure.address=:443
+      - --entrypoints.websecure.http.middlewares=secure-headers@file,per-address@file
+      - --entrypoints.websecure.http.tls.certresolver=letsencrypt
+      - --entrypoints.websecure.http.tls.domains[0].main=api.${BODYSCRIPT_DOMAIN:?set BODYSCRIPT_DOMAIN}
+      - --entrypoints.websecure.http.tls.domains[0].sans=auth.${BODYSCRIPT_DOMAIN},admin.${BODYSCRIPT_DOMAIN}
+      # The portal's server calls the API here, inside Docker, without leaving the machine. Never published.
+      - --entrypoints.internal.address=:8000
+      - --certificatesresolvers.letsencrypt.acme.email=${ACME_EMAIL:?set ACME_EMAIL}
+      - --certificatesresolvers.letsencrypt.acme.storage=/letsencrypt/acme.json
+      - --certificatesresolvers.letsencrypt.acme.tlschallenge=true
+      - --certificatesresolvers.letsencrypt.acme.caserver=${ACME_CA_SERVER:-https://acme-v02.api.letsencrypt.org/directory}
+      - --ping=true
+      - --log.level=WARN
+    ports: !override ["80:80", "443:443"]
+    volumes:
+      - letsencrypt:/letsencrypt
+      - ./traefik/dynamic.yml:/etc/traefik/dynamic.yml:ro
+    labels:
+      - bodyscript.config=${TRAEFIK_CONFIG:-}  # deploy.sh: a new container when dynamic.yml changed
+    networks:
+      default:
+        # Containers that call the public names (the portal signing in through Keycloak) reach Traefik directly.
+        aliases: ["api.${BODYSCRIPT_DOMAIN}", "auth.${BODYSCRIPT_DOMAIN}", "admin.${BODYSCRIPT_DOMAIN}"]
+    healthcheck:
+      test: ["CMD", "traefik", "healthcheck", "--ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  postgres:
+    ports: !reset []
+
+  keycloak:
+    command: !override ["start", "--import-realm"]
+    environment:
+      KC_HOSTNAME: https://auth.${BODYSCRIPT_DOMAIN}
+      KC_HOSTNAME_ADMIN: http://localhost:8080  # the admin console only answers through the SSH tunnel
+      KC_HTTP_ENABLED: "true"  # Traefik terminates HTTPS
+      KC_PROXY_HEADERS: xforwarded
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?set KEYCLOAK_ADMIN_PASSWORD}
+      # Filled into the ${...} placeholders of bodyscript-realm.prod.json on first start
+      BODYSCRIPT_DOMAIN: ${BODYSCRIPT_DOMAIN}
+      ADMIN_CLIENT_SECRET: ${ADMIN_CLIENT_SECRET:?set ADMIN_CLIENT_SECRET}
+      USER_ADMIN_CLIENT_SECRET: ${USER_ADMIN_CLIENT_SECRET:?set USER_ADMIN_CLIENT_SECRET}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-no-reply@${BODYSCRIPT_DOMAIN}}
+    volumes: !override
+      - ./keycloak/bodyscript-realm.prod.json:/opt/keycloak/data/import/bodyscript-realm.json:ro
+      - ./keycloak/themes/bodyscript:/opt/keycloak/themes/bodyscript:ro
+    ports: !override ["127.0.0.1:8080:8080"]
+    labels:
+      - traefik.enable=true
+      # Sign-in pages only: the admin API and the master realm stay inside the server.
+      - traefik.http.routers.keycloak.rule=Host(`auth.${BODYSCRIPT_DOMAIN}`) && !PathPrefix(`/admin`) && !PathPrefix(`/realms/master`)
+      - traefik.http.routers.keycloak.entrypoints=websecure
+      - traefik.http.services.keycloak.loadbalancer.server.port=8080
+
+  mailpit:
+    profiles: ["local-only"]  # never started in production; Keycloak sends through SMTP_HOST
+
+  temporal:
+    ports: !reset []
+
+  temporal-ui:
+    environment:
+      TEMPORAL_CORS_ORIGINS: http://localhost:8233
+    ports: !override ["127.0.0.1:8233:8080"]
+
+  rabbitmq:
+    ports: !override ["127.0.0.1:15672:15672"]
+
+  seaweedfs:
+    # Same storage as locally (D13), with the access key from .env instead of the local seaweedfs/s3.json.
+    entrypoint: ["/bin/sh", "-c"]
+    command: !override
+      - >-
+        printf '{"identities":[{"name":"bodyscript-services","credentials":[{"accessKey":"bodyscript","secretKey":"%s"}],"actions":["Admin","Read","Write","List","Tagging"]}]}'
+        "$$S3_SECRET_KEY" > /tmp/s3.json &&
+        exec /entrypoint.sh server -dir=/data -s3 -s3.port=8333 -s3.config=/tmp/s3.json -ip.bind=0.0.0.0
+    environment:
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?set S3_SECRET_KEY}
+    volumes: !override
+      - seaweedfs-data:/data
+    ports: !reset []
+
+  valkey:
+    ports: !reset []
+
+  admin:
+    image: ${BODYSCRIPT_IMAGES:-bodyscript}/admin:${BODYSCRIPT_VERSION:-local}
+    build:
+      context: ../..
+      dockerfile: infra/docker/admin.Dockerfile
+    restart: unless-stopped
+    environment:
+      BODYSCRIPT_API_URL: http://traefik:8000
+      AUTH_URL: https://admin.${BODYSCRIPT_DOMAIN}
+      AUTH_SECRET: ${AUTH_SECRET:?set AUTH_SECRET}
+      AUTH_KEYCLOAK_ISSUER: https://auth.${BODYSCRIPT_DOMAIN}/realms/bodyscript
+      AUTH_KEYCLOAK_ID: bodyscript-admin
+      AUTH_KEYCLOAK_SECRET: ${ADMIN_CLIENT_SECRET}
+    depends_on:
+      keycloak: { condition: service_healthy }
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.admin.rule=Host(`admin.${BODYSCRIPT_DOMAIN}`)
+      - traefik.http.routers.admin.entrypoints=websecure
+      - traefik.http.services.admin.loadbalancer.server.port=3000
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/signin').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+
+  # The public website: home, privacy policy and help (the App Store needs the last two). Its certificate is separate,
+  # so a missing DNS record for the bare domain can't affect api, auth and admin.
+  site:
+    image: nginx:1.29-alpine
+    restart: unless-stopped
+    volumes:
+      - ./site:/usr/share/nginx/html:ro
+      - ./site/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ${BODYSCRIPT_ROOT:-/opt/bodyscript}/downloads:/srv/download:ro  # the signed Android app, not in Git
+    labels:
+      - bodyscript.config=${SITE_CONFIG:-}  # deploy.sh: a new container when nginx.conf changed
+      - traefik.enable=true
+      - traefik.http.routers.site.rule=Host(`${BODYSCRIPT_DOMAIN}`) || Host(`www.${BODYSCRIPT_DOMAIN}`)
+      - traefik.http.routers.site.entrypoints=websecure
+      - traefik.http.routers.site.tls.certresolver=letsencrypt
+      - traefik.http.routers.site.tls.domains[0].main=${BODYSCRIPT_DOMAIN}
+      - traefik.http.routers.site.tls.domains[0].sans=www.${BODYSCRIPT_DOMAIN}
+      - traefik.http.services.site.loadbalancer.server.port=80
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/privacy"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+
+  # Nightly dump of every database into /opt/bodyscript/backups, kept 14 days. Hostinger's server backups
+  # (switch them on in the console) then carry these files off the machine.
+  backup:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes: ["${BODYSCRIPT_ROOT:-/opt/bodyscript}/backups:/backups"]
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        while true; do
+          sleep $$(( (27 * 3600 - $$(date +%s) % 86400) % 86400 + 1 ));
+          f=/backups/bodyscript-$$(date +%F).sql.gz;
+          pg_dumpall -h postgres -U postgres | gzip > "$$f.part" && mv "$$f.part" "$$f" && echo "saved $$f";
+          find /backups -name 'bodyscript-*.sql.gz' -mtime +14 -delete;
+        done
+    depends_on:
+      postgres: { condition: service_healthy }
+
+volumes:
+  letsencrypt:

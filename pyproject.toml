@@ -1,0 +1,99 @@
+[project]
+name = "bodyscript"
+version = "0.1.0"
+description = "BodyScript monorepo: InBody-based fitness and nutrition platform"
+requires-python = ">=3.12"
+dependencies = ["bodyscript-core[extraction,planning]", "bodyscript-contracts", "bodyscript-kit",
+    "scan-service",
+    "profile-service",
+    "preprocessing-service",
+    "extraction-service",
+    "nutrition-service",
+    "planner-service",
+    "catalog-service",
+    "progress-service",
+    "notification-service",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "pytest-cov>=6",
+    "ruff>=0.9",
+    "pyright>=1.1.390",
+    "python-dotenv>=1.0",
+    "aiosqlite>=0.20",
+    "httpx>=0.28",
+    "pytest-asyncio>=0.25",
+    "schemathesis>=4",
+    "testcontainers[postgres]>=4",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["packages/*", "services/*"]
+exclude = ["packages/ts"]  # TypeScript packages (pnpm workspace)
+
+[tool.uv.sources]
+bodyscript-core = { workspace = true }
+bodyscript-contracts = { workspace = true }
+bodyscript-kit = { workspace = true }
+scan-service = { workspace = true }
+profile-service = { workspace = true }
+preprocessing-service = { workspace = true }
+extraction-service = { workspace = true }
+nutrition-service = { workspace = true }
+planner-service = { workspace = true }
+catalog-service = { workspace = true }
+progress-service = { workspace = true }
+notification-service = { workspace = true }
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+extend-exclude = ["apps", "node_modules"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003"]  # the ÷ and × signs in comments are intended
+
+[tool.ruff.lint.isort]
+known-first-party = ["bodyscript_core", "bodyscript_contracts", "bodyscript_kit", "scan_service", "profile_service", "preprocessing_service", "extraction_service", "nutrition_service", "planner_service", "catalog_service", "progress_service", "notification_service"]
+
+[tool.ruff.lint.per-file-ignores]
+"packages/core/src/bodyscript_core/planning/generator.py" = ["E501"]  # the prompt text is kept word for word
+
+[tool.pytest.ini_options]
+testpaths = ["packages", "services", "system-tests"]
+addopts = "-q --import-mode=importlib"
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+markers = [
+    "ocr: needs the Tesseract binary with English and Turkish language data",
+    "contract: generated requests checked against each service's OpenAPI spec (system-tests/contract)",
+    "postgres: needs Docker; runs against a real PostgreSQL (system-tests/integration)",
+]
+
+[tool.pyright]
+include = ["packages", "services", "system-tests"]
+pythonVersion = "3.12"
+typeCheckingMode = "basic"
+executionEnvironments = [
+  # tests read optional values they have just checked; strict None checks there only add noise
+  { root = "packages/core/tests", reportOptionalSubscript = false, reportOptionalMemberAccess = false, reportOperatorIssue = false },
+  { root = "packages/kit/tests", reportOptionalSubscript = false, reportOptionalMemberAccess = false, reportOperatorIssue = false },
+  { root = "services/scan/tests", reportOptionalSubscript = false, reportOptionalMemberAccess = false, reportOperatorIssue = false },
+  { root = "services/profile/tests", reportOptionalSubscript = false, reportOptionalMemberAccess = false, reportOperatorIssue = false },
+  { root = "services/planner/tests", reportOptionalSubscript = false, reportOptionalMemberAccess = false, reportOperatorIssue = false },
+  { root = "services/preprocessing/tests", reportOptionalSubscript = false, reportOptionalMemberAccess = false, reportOperatorIssue = false },
+  { root = "services/catalog/tests", reportOptionalSubscript = false, reportOptionalMemberAccess = false, reportOperatorIssue = false },
+  { root = "services/progress/tests", reportOptionalSubscript = false, reportOptionalMemberAccess = false, reportOperatorIssue = false },
+  { root = "services/notification/tests", reportOptionalSubscript = false, reportOptionalMemberAccess = false, reportOperatorIssue = false },
+  { root = "." },
+]
+
+[tool.coverage.run]
+source = ["packages/core/src", "packages/kit/src", "packages/contracts/src", "services"]
+omit = ["*/tests/*", "*/migrations/*"]

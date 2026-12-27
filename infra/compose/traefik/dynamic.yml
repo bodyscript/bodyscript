@@ -1,0 +1,16 @@
+# Production only (docker-compose.prod.yml loads it). Applied to every HTTPS request.
+http:
+  middlewares:
+    secure-headers:
+      headers:
+        stsSeconds: 31536000  # browsers use HTTPS only, for a year
+        stsIncludeSubdomains: true
+        contentTypeNosniff: true
+        referrerPolicy: strict-origin-when-cross-origin
+        frameDeny: true
+    # Against floods only. Everyone on one Wi-Fi shares an address, so this has to fit a full room opening the app at
+    # once; the limits that matter are per account, inside the services (bodyscript_kit/limits.py).
+    per-address:
+      rateLimit:
+        average: 200  # requests a second
+        burst: 600

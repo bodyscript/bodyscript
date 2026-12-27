@@ -1,0 +1,652 @@
+/*
+ * BodyScript sign-in pages. Colours come from packages/ts/brand (the mobile app and admin portal use the same ones);
+ * fields and buttons match the app's Field and Button components: 48px fields, 52px buttons, 12px corners.
+ * Keycloak renders its forms with PatternFly 5 classes; the rules below restyle those, scoped to .bs-body.
+ */
+
+@font-face { font-family: "Inter"; font-weight: 400; font-display: swap; src: url("../fonts/inter-400.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 500; font-display: swap; src: url("../fonts/inter-500.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 600; font-display: swap; src: url("../fonts/inter-600.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 700; font-display: swap; src: url("../fonts/inter-700.woff2") format("woff2"); }
+
+:root {
+  --bs-forest: #243d30;
+  --bs-green: #527d44;
+  --bs-green-dark: #466b3a;
+  --bs-lime: #b8d77a;
+  --bs-sage: #e3e9d7;
+  --bs-cream: #f5f5eb;
+  --bs-ink: #1a2b22;
+  --bs-muted: #5e6e63;
+  --bs-line: #d3dcc6;
+  --bs-white: #ffffff;
+  --bs-danger: #b3452f;
+  --bs-danger-soft: #f6e1db;
+  --bs-warning: #b7791f;
+  --bs-warning-soft: #f8ecd4;
+  --bs-radius: 12px;
+  --bs-ring: 0 0 0 3px rgb(82 125 68 / 0.2);
+  --bs-font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
+  /* PatternFly globals, so anything not restyled below still lands on brand */
+  --pf-v5-global--FontFamily--text: var(--bs-font);
+  --pf-v5-global--FontFamily--heading: var(--bs-font);
+  --pf-v5-global--Color--100: var(--bs-ink);
+  --pf-v5-global--Color--200: var(--bs-muted);
+  --pf-v5-global--link--Color: var(--bs-green);
+  --pf-v5-global--link--Color--hover: var(--bs-green-dark);
+  --pf-v5-global--primary-color--100: var(--bs-green);
+  --pf-v5-global--primary-color--200: var(--bs-green-dark);
+  --pf-v5-global--BackgroundColor--100: var(--bs-white);
+  --pf-v5-global--danger-color--100: var(--bs-danger);
+}
+
+/* ---------- page ---------- */
+
+html,
+body.bs-body {
+  min-height: 100%;
+  background: var(--bs-cream);
+}
+
+body.bs-body {
+  margin: 0;
+  color: var(--bs-ink);
+  font-family: var(--bs-font);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+}
+
+.bs-page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+}
+
+.bs-main {
+  display: flex;
+  justify-content: center;
+  padding: max(20px, env(safe-area-inset-top)) 22px max(40px, env(safe-area-inset-bottom));
+}
+
+.bs-main-inner {
+  width: 100%;
+  max-width: 400px;
+}
+
+.bs-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 36px;
+}
+
+.bs-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.bs-badge {
+  width: 40px;
+  height: 40px;
+  background: url("../img/logo-dark.svg") center / contain no-repeat;
+}
+
+.bs-aside .bs-badge {
+  background-image: url("../img/logo-light.svg");
+}
+
+.bs-wordmark {
+  color: var(--bs-forest);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+/* EN / TR, like the pills on the app's welcome screen */
+.bs-languages {
+  display: flex;
+  gap: 6px;
+}
+
+.bs-language {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--bs-line);
+  border-radius: 999px;
+  background: var(--bs-white);
+  color: var(--bs-forest);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.bs-language:hover {
+  border-color: var(--bs-green);
+  color: var(--bs-forest);
+  text-decoration: none;
+}
+
+.bs-language.is-current {
+  border-color: var(--bs-green);
+  background: var(--bs-green);
+  color: var(--bs-white);
+}
+
+.bs-title {
+  margin: 0;
+  color: var(--bs-forest);
+  font-family: var(--bs-font);
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.bs-subtitle {
+  margin: 8px 0 0;
+  color: var(--bs-muted);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.bs-content {
+  margin-top: 28px;
+}
+
+/* Wide screens (the admin portal, or the app on a tablet): the forest panel from the app's welcome screen */
+.bs-aside {
+  display: none;
+}
+
+@media (min-width: 960px) {
+  .bs-page {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
+
+  .bs-aside {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 48px;
+    background: var(--bs-forest);
+    color: var(--bs-sage);
+  }
+
+  .bs-aside .bs-wordmark {
+    color: var(--bs-white);
+  }
+
+  .bs-aside-copy {
+    max-width: 380px;
+  }
+
+  .bs-tagline {
+    margin: 0 0 24px;
+    color: var(--bs-white);
+    font-size: 30px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+  }
+
+  .bs-points {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 14px;
+  }
+
+  .bs-points li {
+    position: relative;
+    padding-left: 32px;
+    font-size: 15px;
+    line-height: 1.45;
+  }
+
+  .bs-points li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 1px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--bs-green) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m6 10.2 2.6 2.6L14 7.4' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 20px no-repeat;
+  }
+
+  .bs-main {
+    align-items: center;
+    padding: 48px;
+  }
+
+  .bs-top .bs-brand {
+    visibility: hidden; /* the panel already shows it; keep the row so the language pills stay put */
+  }
+}
+
+/* ---------- forms ---------- */
+
+.bs-body .pf-v5-c-form {
+  --pf-v5-c-form--GridGap: 18px;
+  gap: 18px;
+}
+
+.bs-body .pf-v5-c-form__group {
+  gap: 0;
+}
+
+.bs-body .pf-v5-c-form__group-label {
+  padding-bottom: 6px;
+}
+
+.bs-body .pf-v5-c-form__label,
+.bs-body .pf-v5-c-form__label-text {
+  color: var(--bs-forest);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+/* every field is required, so the asterisks add nothing */
+.bs-body .pf-v5-c-form__label-required {
+  display: none;
+}
+
+/* text fields */
+.bs-body .pf-v5-c-form-control {
+  --pf-v5-c-form-control--Color: var(--bs-ink);
+  min-height: 48px;
+  border: 1px solid var(--bs-line);
+  border-radius: var(--bs-radius);
+  background: var(--bs-white);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.bs-body .pf-v5-c-form-control::before,
+.bs-body .pf-v5-c-form-control::after {
+  display: none;
+}
+
+.bs-body .pf-v5-c-form-control > :is(input, select, textarea) {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  box-shadow: none;
+  color: var(--bs-ink);
+  font-family: var(--bs-font);
+  font-size: 16px; /* 16px keeps iOS from zooming in on focus */
+  line-height: 1.4;
+}
+
+.bs-body .pf-v5-c-form-control > :is(input, select, textarea):focus {
+  outline: none;
+}
+
+.bs-body .pf-v5-c-form-control > input::placeholder {
+  color: var(--bs-muted);
+}
+
+.bs-body .pf-v5-c-form-control:focus-within {
+  border-color: var(--bs-green);
+  box-shadow: var(--bs-ring);
+}
+
+/* Keycloak marks errors with pf-m-error on some fields and only aria-invalid on others: cover both */
+.bs-body .pf-v5-c-form-control:is(.pf-m-error, :has(> [aria-invalid="true"])) {
+  border-color: var(--bs-danger);
+}
+
+.bs-body .pf-v5-c-form-control:is(.pf-m-error, :has(> [aria-invalid="true"])):focus-within {
+  box-shadow: 0 0 0 3px rgb(179 69 47 / 0.18);
+}
+
+/* the message under the field already says what is wrong */
+.bs-body .pf-v5-c-form-control__utilities {
+  display: none;
+}
+
+/* read-only (the account you are signing in again with) */
+.bs-body .pf-v5-c-form-control.pf-m-readonly {
+  background: var(--bs-sage);
+  border-color: var(--bs-sage);
+}
+
+/* password field + show/hide button read as one field */
+.bs-body .pf-v5-c-input-group {
+  align-items: stretch;
+  border: 1px solid var(--bs-line);
+  border-radius: var(--bs-radius);
+  background: var(--bs-white);
+  overflow: hidden;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.bs-body .pf-v5-c-input-group:focus-within {
+  border-color: var(--bs-green);
+  box-shadow: var(--bs-ring);
+}
+
+.bs-body .pf-v5-c-input-group:has(.pf-m-error, [aria-invalid="true"]) {
+  border-color: var(--bs-danger);
+}
+
+.bs-body .pf-v5-c-input-group:has(.pf-m-readonly) {
+  background: var(--bs-sage);
+  border-color: var(--bs-sage);
+}
+
+.bs-body .pf-v5-c-input-group .pf-v5-c-form-control,
+.bs-body .pf-v5-c-input-group .pf-v5-c-form-control:focus-within {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  min-height: 46px;
+}
+
+.bs-body .pf-v5-c-button.pf-m-control {
+  --pf-v5-c-button--after--BorderWidth: 0;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 100%;
+  min-height: 46px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--bs-muted);
+  font-size: 16px;
+}
+
+.bs-body .pf-v5-c-button.pf-m-control::after {
+  display: none;
+}
+
+.bs-body .pf-v5-c-button.pf-m-control:hover {
+  color: var(--bs-forest);
+}
+
+.bs-body .pf-v5-c-button.pf-m-control:focus-visible {
+  outline: 2px solid var(--bs-green);
+  outline-offset: -4px;
+  border-radius: 10px;
+}
+
+/* helper and error text under fields: spaced only when there is something to show */
+.bs-body .pf-v5-c-form__helper-text {
+  margin-top: 0;
+}
+
+.bs-body .pf-v5-c-form__helper-text:has(.pf-v5-c-helper-text__item),
+.bs-body [id^="input-error-container"]:has(.pf-v5-c-helper-text__item) {
+  margin-top: 8px;
+}
+
+.bs-body .pf-v5-c-helper-text {
+  gap: 12px;
+  align-items: center;
+  font-size: 14px;
+}
+
+.bs-body .pf-v5-c-helper-text__item-text,
+.bs-body .pf-v5-c-helper-text__item {
+  color: var(--bs-muted);
+  font-size: 14px;
+}
+
+.bs-body .pf-v5-c-helper-text__item.pf-m-error,
+.bs-body .pf-v5-c-helper-text__item.pf-m-error .pf-v5-c-helper-text__item-text,
+.bs-body .kc-feedback-text.pf-m-error {
+  color: var(--bs-danger);
+  font-size: 13px;
+}
+
+/* checkbox (keep me signed in) */
+.bs-body .pf-v5-c-check {
+  align-items: center;
+  gap: 8px;
+}
+
+.bs-body .pf-v5-c-check__input {
+  appearance: none;
+  -webkit-appearance: none;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  border: 1px solid var(--bs-line);
+  border-radius: 6px;
+  background: var(--bs-white);
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+.bs-body .pf-v5-c-check__input:checked {
+  border-color: var(--bs-green);
+  background: var(--bs-green) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m5.5 10.2 3 3 6-6.4' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 20px no-repeat;
+}
+
+.bs-body .pf-v5-c-check__input:focus-visible {
+  outline: 2px solid var(--bs-green);
+  outline-offset: 2px;
+}
+
+.bs-body .pf-v5-c-check__label {
+  color: var(--bs-ink);
+  font-size: 14px;
+}
+
+/* links */
+.bs-body a {
+  color: var(--bs-green);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.bs-body a:hover {
+  color: var(--bs-green-dark);
+  text-decoration: underline;
+}
+
+.bs-body a:focus-visible,
+.bs-body .pf-v5-c-button:focus-visible {
+  outline: 2px solid var(--bs-green);
+  outline-offset: 2px;
+}
+
+/* ---------- buttons ---------- */
+
+.bs-body .pf-v5-c-form__actions {
+  margin: 6px 0 0;
+}
+
+.bs-body .pf-v5-c-form__actions > * {
+  margin: 0;
+}
+
+.bs-body .pf-v5-c-button {
+  --pf-v5-c-button--after--BorderWidth: 0;
+  font-family: var(--bs-font);
+}
+
+.bs-body .pf-v5-c-button::after {
+  border: 0;
+}
+
+.bs-body .pf-v5-c-button:is(.pf-m-primary, .pf-m-secondary) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 20px;
+  border-radius: var(--bs-radius);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+.bs-body .pf-v5-c-button.pf-m-primary {
+  border: 0;
+  background: var(--bs-green);
+  color: var(--bs-white);
+}
+
+.bs-body .pf-v5-c-button.pf-m-primary:hover {
+  background: var(--bs-green-dark);
+  color: var(--bs-white);
+}
+
+.bs-body .pf-v5-c-button.pf-m-primary:disabled {
+  background: var(--bs-green);
+  color: var(--bs-white);
+  opacity: 0.55;
+}
+
+.bs-body .pf-v5-c-button.pf-m-secondary {
+  border: 1px solid var(--bs-line);
+  background: var(--bs-white);
+  color: var(--bs-forest);
+}
+
+.bs-body .pf-v5-c-button.pf-m-secondary:hover {
+  border-color: var(--bs-green);
+  color: var(--bs-forest);
+  text-decoration: none;
+}
+
+.bs-body .pf-v5-c-button.pf-m-link {
+  color: var(--bs-green);
+  font-weight: 500;
+}
+
+/* ---------- messages ---------- */
+
+.bs-body .pf-v5-c-alert {
+  --pf-v5-c-alert--BoxShadow: none;
+  --pf-v5-c-alert--BorderTopWidth: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0 0 20px;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: var(--bs-radius);
+  background: var(--bs-sage);
+  box-shadow: none;
+}
+
+.bs-body .pf-v5-c-alert::before {
+  display: none;
+}
+
+.bs-body .pf-v5-c-alert__icon {
+  margin: 1px 0 0;
+  font-size: 15px;
+}
+
+.bs-body .pf-v5-c-alert__title,
+.bs-body .pf-v5-c-alert .kc-feedback-text {
+  color: var(--bs-forest);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.bs-body .pf-v5-c-alert.pf-m-danger {
+  background: var(--bs-danger-soft);
+}
+
+.bs-body .pf-v5-c-alert.pf-m-danger :is(.pf-v5-c-alert__icon, .pf-v5-c-alert__title, .kc-feedback-text) {
+  color: var(--bs-danger);
+}
+
+.bs-body .pf-v5-c-alert.pf-m-warning {
+  background: var(--bs-warning-soft);
+}
+
+.bs-body .pf-v5-c-alert.pf-m-warning :is(.pf-v5-c-alert__icon, .pf-v5-c-alert__title, .kc-feedback-text) {
+  color: var(--bs-warning);
+}
+
+.bs-body .pf-v5-c-alert:is(.pf-m-success, .pf-m-info) :is(.pf-v5-c-alert__icon) {
+  color: var(--bs-green);
+}
+
+/* ---------- footers ("New to BodyScript? Create account", "Back to sign in") ---------- */
+
+.bs-info,
+.bs-body .pf-v5-c-login__main-footer-band {
+  margin: 28px 0 0;
+  padding: 20px 0 0;
+  border-top: 1px solid var(--bs-line);
+  background: none;
+  color: var(--bs-muted);
+  font-size: 15px;
+  text-align: center;
+}
+
+.bs-info .pf-v5-c-login__main-footer-band {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.bs-body .pf-v5-c-login__main-footer-band-item {
+  padding: 0;
+}
+
+/* register: the "back to sign in" row sits inside the form */
+.bs-body #kc-register-form .pf-v5-c-login__main-footer-band {
+  margin-top: 10px;
+}
+
+/* the account being signed in again, above the password field */
+.bs-attempted {
+  margin-bottom: 18px;
+}
+
+/* plain text pages (info, errors, "check your email") */
+.bs-body #kc-info-message p,
+.bs-body .instruction,
+.bs-body #kc-content-wrapper > p {
+  color: var(--bs-muted);
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.bs-body .kc-login-tooltip .kc-tooltip-text {
+  display: none;
+}
+
+/* password rules list Keycloak shows under a new password */
+.bs-body #kc-register-form .pf-v5-c-helper-text__item-icon,
+.bs-body .pf-v5-c-helper-text__item-icon {
+  color: var(--bs-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bs-body * {
+    transition: none !important;
+  }
+}

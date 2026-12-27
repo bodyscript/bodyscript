@@ -1,0 +1,369 @@
+{
+  "components": {
+    "schemas": {
+      "Adaptation": {
+        "description": "How much to change calories, from how earlier plans worked (decision D20).",
+        "properties": {
+          "adjustment_percent": {
+            "default": 0,
+            "title": "Adjustment Percent",
+            "type": "integer"
+          },
+          "reason": {
+            "default": "not_enough_data",
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "title": "Adaptation",
+        "type": "object"
+      },
+      "ErrorOut": {
+        "description": "Every error the services send themselves: one sentence the apps can show as it is.",
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          }
+        },
+        "required": [
+          "detail"
+        ],
+        "title": "ErrorOut",
+        "type": "object"
+      },
+      "MeasurementOut": {
+        "properties": {
+          "adjustment_percent": {
+            "title": "Adjustment Percent",
+            "type": "integer"
+          },
+          "bfm_kg": {
+            "title": "Bfm Kg",
+            "type": "number"
+          },
+          "bmr_kcal": {
+            "title": "Bmr Kcal",
+            "type": "integer"
+          },
+          "calories_kcal": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calories Kcal"
+          },
+          "ffm_kg": {
+            "title": "Ffm Kg",
+            "type": "number"
+          },
+          "goal": {
+            "title": "Goal",
+            "type": "string"
+          },
+          "measured_at": {
+            "format": "date-time",
+            "title": "Measured At",
+            "type": "string"
+          },
+          "pbf_percent": {
+            "title": "Pbf Percent",
+            "type": "number"
+          },
+          "scan_id": {
+            "title": "Scan Id",
+            "type": "string"
+          },
+          "smm_kg": {
+            "title": "Smm Kg",
+            "type": "number"
+          },
+          "weight_kg": {
+            "title": "Weight Kg",
+            "type": "number"
+          }
+        },
+        "required": [
+          "scan_id",
+          "measured_at",
+          "goal",
+          "weight_kg",
+          "bfm_kg",
+          "smm_kg",
+          "pbf_percent",
+          "ffm_kg",
+          "bmr_kcal",
+          "calories_kcal",
+          "adjustment_percent"
+        ],
+        "title": "MeasurementOut",
+        "type": "object"
+      },
+      "ProgressOut": {
+        "properties": {
+          "change_since_first": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Since First"
+          },
+          "change_since_previous": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Since Previous"
+          },
+          "insights": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Insights",
+            "type": "array"
+          },
+          "measurements": {
+            "items": {
+              "$ref": "#/components/schemas/MeasurementOut"
+            },
+            "title": "Measurements",
+            "type": "array"
+          },
+          "next_adjustment": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Adaptation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "measurements",
+          "change_since_previous",
+          "change_since_first",
+          "insights",
+          "next_adjustment"
+        ],
+        "title": "ProgressOut",
+        "type": "object"
+      },
+      "ProgressStats": {
+        "properties": {
+          "measurements": {
+            "title": "Measurements",
+            "type": "integer"
+          },
+          "users": {
+            "title": "Users",
+            "type": "integer"
+          },
+          "users_with_progress": {
+            "title": "Users With Progress",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "users",
+          "measurements",
+          "users_with_progress"
+        ],
+        "title": "ProgressStats",
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "title": "BodyScript progress service",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/v1/admin/progress/stats": {
+      "get": {
+        "operationId": "stats_v1_admin_progress_stats_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgressStats"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not signed in, or the session has expired"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Signed in without access to this"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Too many requests; Retry-After says how many seconds to wait"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Stats",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/progress/me": {
+      "delete": {
+        "operationId": "forget_me_v1_progress_me_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not signed in, or the session has expired"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Signed in without access to this"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Too many requests; Retry-After says how many seconds to wait"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Forget Me",
+        "tags": [
+          "progress"
+        ]
+      },
+      "get": {
+        "operationId": "my_progress_v1_progress_me_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgressOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not signed in, or the session has expired"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Signed in without access to this"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Too many requests; Retry-After says how many seconds to wait"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "My Progress",
+        "tags": [
+          "progress"
+        ]
+      }
+    }
+  }
+}

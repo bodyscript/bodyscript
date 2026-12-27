@@ -1,0 +1,6 @@
+photo,seconds,height_cm,weight_kg,bfm_kg,smm_kg,pbf_percent,ffm_kg,bmr_kcal,age,gender,score
+images/photo_1.jpeg,4.4,OK,OK,OK,OK,OK,OK,OK,OK,OK,9/9
+images/photo_2.jpeg,9.8,missing,WRONG (99.7),WRONG (41.6),WRONG (299.0),WRONG (41.7),OK,OK,missing,OK,3/9
+images/photo_3.jpeg,12.4,OK,OK,OK,OK,OK,OK,OK,OK,OK,9/9
+images/photo_4.jpeg,11.9,OK,OK,OK,OK,OK,OK,OK,OK,OK,9/9
+images/photo_5.jpeg,9.1,OK,OK,OK,OK,OK,OK,OK,WRONG (8),OK,8/9
