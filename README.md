@@ -113,3 +113,4 @@ pnpm install && pnpm turbo run lint
 - BodyScript gives general guidance for adults. It is not medical advice.
 - It is not made by, or connected to, InBody. InBody is a trademark of its owner. Every sheet in this repository is made up.
 - The code is public so you can read how it works. It has no open-source licence: see [LICENSE](LICENSE).
+- Finlized version on apk and ios
